@@ -3,124 +3,58 @@
 #include <ctype.h>
 #include <string.h>
 #include <malloc.h>
+#include <stdlib.h>
 
 #include "colors.h"
+#include "tree.h"
+
+enum StateCircle {
+    SKIP = 1,
+    NO_SKIP = 0,
+};
+
+struct Keyword {
+    const char* word;
+    TypeNode type;
+};
+
+static const Keyword KEYWORDS[] = {
+    { "wish",                   TOKEN_IF },
+    { "otherwise",              TOKEN_ELSE },
+    { "until_exhausted",        TOKEN_WHILE },
+    { "say",                    TOKEN_PRINT },
+    { "listen",                 TOKEN_INPUT },
+    { "lets_get_started",       TOKEN_LBRACE },
+    { "finished_with_this",     TOKEN_RBRACE },
+    { "goal",                   TOKEN_VAR },
+    { "ritual",                 TOKEN_FUNC },
+    { "result",                 TOKEN_RETURN },
+};
 
 static void SyntaxError(int line, char* buf, char* startLine);
+static StateCircle SkipComments(char** currChar);
+static int LexKeyword(char** ptr, Vector* tokens);
 
+int LexKeyword(char** ptr, Vector* tokens) {
+    for (uint64_t i = 0; i < SIZE_ARR(KEYWORDS); i++) {
+        uint64_t keywordLen = strlen(KEYWORDS[i].word);
+        if (strncmp(*ptr, KEYWORDS[i].word, keywordLen) == 0 && !isalnum((*ptr)[keywordLen])) {
+            VectorPush(tokens, NewNode(KEYWORDS[i].type));
+            *ptr += keywordLen;
+            return 1;
+        }
+    }
+    return 0;
+}
 
-//ХУЙНЯ, ПЕРЕДЕЛЫВАЙ - Требует рефакторинга
-uint64_t lex(char* bufptr, Vector* tokens) {
+uint64_t Lex(char* bufptr, Vector* tokens) {
     tokens->size = 0;
     int countLine = 0;
     char* startLine = bufptr;
     uint64_t countTokens = 0;
     
     while (bufptr[0] != '\0') {
-        if (bufptr[0] == '/' && bufptr[1] == '*') {
-            bufptr += 2;
-            while ((bufptr[0] != '*' && bufptr[1] != '/')) {
-                if (bufptr[1] == '\0') {
-                    break;
-                }
-                bufptr++;
-            }
-            if (bufptr[1] != '\0') {
-                bufptr += 2;
-            } else {
-                bufptr++;
-                continue;
-            }
-            continue;
-        }
-        countTokens++;
-        if (bufptr[0] == '(') {
-            VectorPush(tokens, NewNode(LPAR));
-            bufptr++;
-            continue;
-        }
-        if (bufptr[0] == ')') {
-            VectorPush(tokens, NewNode(RPAR));
-            bufptr++;
-            continue;
-        }
-        if (bufptr[0] == '{') {
-            VectorPush(tokens, NewNode(LBRACE));
-            bufptr++;
-            continue;
-        }
-        if (bufptr[0] == '}') {
-            VectorPush(tokens, NewNode(RBRACE));
-            bufptr++;
-            continue;
-        }
-        if (bufptr[0] == '=' && bufptr[1] == '=') {
-            VectorPush(tokens, NewNode(COMPARE_EQUAL));
-            bufptr += 2;
-            continue;
-        }
-        if (bufptr[0] == '=') {
-            VectorPush(tokens, NewNode(OP_EQUAL));
-            bufptr++;
-            continue;
-        }
-        if (bufptr[0] == '+') {
-            VectorPush(tokens, NewNode(OP_ADD));
-            bufptr++;
-            continue;
-        }
-        if (bufptr[0] == '-') {
-            VectorPush(tokens, NewNode(OP_SUB));
-            bufptr++;
-            continue;
-        }
-        if (bufptr[0] == '*') {
-            VectorPush(tokens, NewNode(OP_MUL));
-            bufptr++;
-            continue;
-        }
-        if (strncmp(bufptr, "if", sizeof("if") - 1) == 0) {
-            VectorPush(tokens, NewNode(OP_IF));
-            bufptr += sizeof("if") - 1;
-            continue;
-        }
-        if (strncmp(bufptr, "else", sizeof("else") - 1) == 0) {
-            VectorPush(tokens, NewNode(OP_ELSE));
-            bufptr += sizeof("else") - 1;
-            continue;
-        }
-        if (strncmp(bufptr, "while", sizeof("while") - 1) == 0) {
-            VectorPush(tokens, NewNode(OP_WHILE));
-            bufptr += sizeof("while") - 1;
-            continue;
-        }
-        if ('0' <= bufptr[0] && bufptr[0] <= '9') {
-            int number = 0;
-            do {
-                number = number * 10 + bufptr[0] - '0';
-                bufptr++;
-            } while ('0' <= bufptr[0] && bufptr[0] <= '9');
-            if (isalnum(bufptr[0])) {
-                SyntaxError(countLine, bufptr, startLine);
-                return countTokens - 1;
-            }
-            VectorPush(tokens, NewNodePro(NUM, {.typeNum = number * 1.0}, NULL, NULL));
-            continue;
-        }
-        if (isalnum(bufptr[0])) {
-            const char* str = bufptr;
-            uint64_t sizeStr = 0;
-            while (isalnum(bufptr[0])) {
-                bufptr++;
-                sizeStr++;
-            }
-            char* temp = strndup(str, sizeStr);
-            if (temp == NULL) {
-                fprintf(stderr, "STRING DUPLICATE ERROR\n");
-            }
-            VectorPush(tokens, NewNodePro(IDENTIFIER, {.varName = temp}, NULL, NULL));
-            continue;
-        }
+        
         if (isspace(bufptr[0])) {
             while (isspace(bufptr[0])) {
                 if (bufptr[0] == '\n') {
@@ -132,11 +66,57 @@ uint64_t lex(char* bufptr, Vector* tokens) {
             continue;
         }
 
-        countTokens--;
+        if (SkipComments(&bufptr)) {
+            continue;
+        }
+        countTokens++;
+        
+        if (LexKeyword(&bufptr, tokens)) {
+            continue;
+        }
 
-        SyntaxError(countLine, bufptr, startLine);
+        if (isdigit(*bufptr)) {
+            char* end;
+            double val = strtod(bufptr, &end);
+            if (isalnum(*end)) {
+                SyntaxError(countLine, end, startLine);
+                return countTokens - 1;
+            }
+            VectorPush(tokens, NewNodePro(TOKEN_NUM, {.typeNum = val}, NULL, NULL));
+            bufptr = end;
+            continue;
+        }
 
-        return countTokens;
+        if (isalpha(*bufptr) || *bufptr == '_') {
+            char* start = bufptr;
+            while (isalnum(*bufptr) || *bufptr == '_') bufptr++;
+            char* name = strndup(start, (uint64_t)(bufptr - start));
+            if (name == NULL) {
+                DEBUG_LOG("STRING DUPLICATE ERROR!");
+            }
+            VectorPush(tokens, NewNodePro(TOKEN_IDENTIFIER, {.varName = name}, NULL, NULL));
+            continue;
+        }
+
+        switch (bufptr[0]) {
+            case '(': VectorPush(tokens, NewNode(TOKEN_LPAR));   bufptr++; break;
+            case ')': VectorPush(tokens, NewNode(TOKEN_RPAR));   bufptr++; break;
+            case '+': VectorPush(tokens, NewNode(TOKEN_ADD));    bufptr++; break;
+            case '-': VectorPush(tokens, NewNode(TOKEN_SUB));    bufptr++; break;
+            case '*': VectorPush(tokens, NewNode(TOKEN_MUL));    bufptr++; break;
+            case '=':
+                if (bufptr[1] == '=') {
+                    VectorPush(tokens, NewNode(TOKEN_COMPARE_EQUAL));
+                    bufptr += 2;
+                } else {
+                    VectorPush(tokens, NewNode(TOKEN_EQUAL));
+                    bufptr++;
+                }
+                break;
+            default:
+                SyntaxError(countLine, bufptr, startLine);
+                return --countTokens;
+        }
     }
 
     return countTokens;
@@ -148,7 +128,7 @@ Vector Tokenizator(FileObj in) {
 
     char* buf = BufCreate(in);
 
-    lex(buf, &vector);
+    Lex(buf, &vector);
 
     FREE(buf);
 
@@ -156,6 +136,7 @@ Vector Tokenizator(FileObj in) {
 }
 
 void SyntaxError(int line, char* buf, char* startLine) {
+    // FIXME Хард код
     printf(RED BOLD "SYNTAX ERROR test.bebra:%d" RESET "\n", line + 1);
 
     for (int i = 0; i < buf - startLine; i++) {
@@ -173,4 +154,28 @@ void SyntaxError(int line, char* buf, char* startLine) {
     for (int64_t i = buf - startLine + 1; startLine[i] && startLine[i] != '\n'; i++) {
         printf(RED "-" RESET);
     }
+}
+
+StateCircle SkipComments(char** currChar) {
+    char* bufptr = *currChar;
+    if (bufptr[0] == '/' && bufptr[1] == '*') {
+        bufptr += 2;
+        while ((bufptr[0] != '*' && bufptr[1] != '/')) {
+            if (bufptr[1] == '\0') {
+                break;
+            }
+            bufptr++;
+        }
+        if (bufptr[1] != '\0') {
+            bufptr += 2;
+        } else {
+            bufptr++;
+            *currChar = bufptr;
+            return SKIP;
+        }
+        *currChar = bufptr;
+        return SKIP;
+    }
+    *currChar = bufptr;
+    return NO_SKIP;
 }

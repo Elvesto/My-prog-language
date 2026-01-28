@@ -1,8 +1,11 @@
 #include <stdio.h>
 
+#include <malloc.h>
+
 #include "fileWork.h"
 #include "vector.h"
 #include "tokenizator.h"
+#include "parser.h"
 
 int main(const int argc, const char* argv[]) {
     FileObj sourceCode = {}, astFile = {};
@@ -24,7 +27,15 @@ int main(const int argc, const char* argv[]) {
 
     Vector vector = Tokenizator(sourceCode);
 
-    VectorDestroy(&vector);
+    Parser parser = {vector.arr, 0, vector.size};
+
+    Node* root = ParseProgram(&parser);
+
+    printf("------------AST------------\n");
+
+    NodesDestroy(root);
+
+    FREE(vector.arr);
 
     printf("\n\nCommit?\n\n");
     return 0;

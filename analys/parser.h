@@ -3,7 +3,12 @@
 
 #include "tree.h"
 
+struct Parser {
+    Node** data;
+    int64_t idx;
+    int64_t size;
+};
 
-Node* GetG(char** idx);
+Node* ParseProgram(Parser* parser);
 
 #endif // PARSER_H_

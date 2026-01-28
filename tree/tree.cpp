@@ -88,7 +88,7 @@ TreeError NodesDestroy(Node* node) {
     }
 
     node->parent = NULL;
-    if (node->data == IDENTIFIER) {
+    if (node->data == TOKEN_IDENTIFIER) {
         FREE(node->value.varName);
     }
     FREE(node);

@@ -5,7 +5,7 @@
 
 #include "vector.h"
 
-uint64_t lex(char* bufptr, Vector* tokens);
+uint64_t Lex(char* bufptr, Vector* tokens);
 
 Vector Tokenizator(FileObj in);
 
