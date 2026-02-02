@@ -26,12 +26,13 @@ VectorErrors VectorPush(Vector* vector, Value_t value) {
         return INVALID_POINTER;
     }
 
-    if (vector->size == vector->capacity) {
+    if (vector->size + 1 == vector->capacity) {
         VectorErrors err = VectorResize(vector, vector->capacity * 2);
         if (err != GOOD) {
             return err;
         }
     }
+    
     vector->arr[vector->size++] = value;
 
     return GOOD;
@@ -76,6 +77,7 @@ VectorErrors VectorResize(Vector* vector, IndexType newCap) {
     if (temp == NULL) {
         return ALLOCATION_FAILED;
     }
+    vector->capacity = newCap;
     vector->arr = temp;
 
     return GOOD;
@@ -84,10 +86,6 @@ VectorErrors VectorResize(Vector* vector, IndexType newCap) {
 VectorErrors VectorDestroy(Vector* vector) {
     if (vector == NULL) {
         return INVALID_POINTER;
-    }
-
-    for (int i = 0; i < vector->size; i++) {
-        NodesDestroy(vector->arr[i]);
     }
 
     FREE(vector->arr);

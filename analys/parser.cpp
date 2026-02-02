@@ -193,7 +193,7 @@ Node* ParseVAR(Parser* p) {
 Node* ParseCall(Parser* p) {
     Node* temp = GetToken(p);
     Node* call = NewNode(TOKEN_CALL);
-    call->value.varName = strdup(temp->value.varName);
+    call->value.varName = temp->value.varName;
 
     if (ValidateToken(p, TOKEN_LPAR, "Expected '('") == NULL) {
         return NULL;
@@ -314,7 +314,7 @@ Node* ParseFunc(Parser* p) {
     Node* temp = ValidateToken(p, TOKEN_FUNC, "Expected \"ritual\"");
     Node* name = ValidateToken(p, TOKEN_IDENTIFIER, "Expected identifier");
     if (temp == NULL || name == NULL) { return NULL; }
-    temp->value.varName = strdup(name->value.varName);
+    temp->value.varName = name->value.varName;
 
     if (ValidateToken(p, TOKEN_LPAR, "Expected '('") == NULL) { return NULL; }
     if (CurrentToken(p) && (CurrentToken(p)->data != TOKEN_RPAR)) { 

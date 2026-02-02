@@ -1,7 +1,16 @@
-a = 4 + 5
+/*ritual goida (a) lets_get_started
+    a = a + 10
+    result a
+finished_with_this*/
 
-b = 10
+ritual factor(n) lets_get_started
+    wish (n - 1) lets_get_started
+        result n * factor(n - 1)
+    finished_with_this
+    result 1
+finished_with_this
 
-while (a + b) {
-    a = b - 1
-}
+goal a = 10
+wish (a - 9) lets_get_started
+    say(factor(a))
+finished_with_this

@@ -10,4 +10,6 @@ struct FileObj {
 
 FileObj OpenFile(const char* name, const char* mode); 
 
+void CloseFile(FileObj file);
+
 #endif // FILE_WORK_H_

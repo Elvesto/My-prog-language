@@ -11,3 +11,12 @@ FileObj OpenFile(const char* name, const char* mode) {
     
     return fileObject;
 }
+
+void CloseFile(FileObj file) {
+    if (file.file == NULL) return;
+    
+    fclose(file.file);
+    file.name = NULL;
+
+    return;
+}

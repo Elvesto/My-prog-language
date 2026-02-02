@@ -1,0 +1,34 @@
+0:
+PUSH [RDX]
+POP [0]
+PUSH [0]
+PUSH 1
+SUB
+PUSH 0
+JE 1
+PUSH [0]
+PUSH [0]
+PUSH 1
+SUB
+POP [RDX]
+CALL 0
+MUL
+JMP 2
+1:
+2:
+PUSH 1
+RET
+PUSH 10
+POP [0] ; переменная a
+PUSH [0]
+PUSH 9
+SUB
+PUSH 0
+JE 3
+PUSH [0]
+POP [RDX]
+CALL 0
+OUT
+JMP 4
+3:
+4:
